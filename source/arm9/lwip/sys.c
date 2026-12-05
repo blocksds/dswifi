@@ -15,22 +15,6 @@
 
 static volatile uint32_t wifi_sys_ms_counter;
 
-void sys_msleep(u32_t ms)
-{
-    // This function doesn't seem to be used at all
-
-    uint32_t start_time = wifi_sys_ms_counter;
-
-    while (1)
-    {
-        uint32_t diff = wifi_sys_ms_counter - start_time;
-        if (diff >= ms)
-            break;
-
-        cothread_yield_irq(IRQ_TIMER(LIBNDS_DEFAULT_TIMER_WIFI));
-    }
-}
-
 sys_thread_t sys_thread_new(const char *name, lwip_thread_fn thread, void *arg,
                             int stacksize, int prio)
 {
