@@ -18,16 +18,13 @@
 #include "arm9/wifi_arm9.h"
 
 #include "lwip/init.h"
-#include "lwip/dhcp.h"
 #include "lwip/dhcp6.h"
 #include "lwip/dns.h"
 #include "lwip/etharp.h"
 #include "lwip/ethip6.h"
-#include "lwip/netif.h"
 #include "lwip/netifapi.h"
 #include "netif/ethernet.h"
 #include "lwip/apps/netbiosns.h"
-#include "lwip/tcpip.h"
 
 // This is set to true if lwIP is enabled
 bool wifi_lwip_enabled = false;

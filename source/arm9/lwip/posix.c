@@ -8,11 +8,9 @@
 #include <stddef.h>
 #include <sys/types.h>
 
-#include "lwip/ip4_addr.h"
+// Only the following lwIP headers are thread-safe: api.h, netbuf.h, netdb.h,
+// netifapi.h, pppapi.h, sockets.h, sys.h. No other headers are allowed here.
 #include "lwip/netdb.h"
-#include "lwip/sockets.h"
-#include "lwip/sys.h"
-#include "lwip/tcpip.h"
 
 int accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 {
