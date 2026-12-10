@@ -68,7 +68,6 @@ static int Wifi_Update_Thread(void *arg)
         // missed sync event) because the thread will wake up at least once per
         // frame after the VBL.
         cothread_yield_irq_or_signal(IRQ_VBLANK, DSWIFI_ARM9_SIGNAL);
-        // Should we yield for IRQ_TIMER(LIBNDS_DEFAULT_TIMER_WIFI) instead?
     }
 
     return 0;

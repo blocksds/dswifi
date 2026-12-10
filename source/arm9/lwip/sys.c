@@ -13,8 +13,6 @@
 #include "arm9/lwip/lwip_nds.h"
 #include "arm9/wifi_arm9.h"
 
-static volatile uint32_t wifi_sys_ms_counter;
-
 sys_thread_t sys_thread_new(const char *name, lwip_thread_fn thread, void *arg,
                             int stacksize, int prio)
 {
@@ -47,21 +45,14 @@ void wifi_lwip_update(void)
     }
 }
 
-static void my_sys_counter(void)
-{
-    wifi_sys_ms_counter++;
-}
-
 void sys_init(void)
 {
-    // Setup a timer to fire 1000 times per second (1 ms per tick).
-    timerStart(LIBNDS_DEFAULT_TIMER_WIFI,
-               ClockDivider_64, TIMER_FREQ_64(1000), my_sys_counter);
+    // Nothing to do
 }
 
 u32_t sys_now(void)
 {
-    return wifi_sys_ms_counter;
+    return systemCounterTicksToMsec(systemCounterGetTicks());
 }
 
 // ============================================================================
@@ -244,31 +235,68 @@ u32_t sys_arch_mbox_tryfetch(sys_mbox_t *mbox, void **msg)
 
 u32_t sys_arch_mbox_fetch(sys_mbox_t *mbox, void **msg, u32_t timeout)
 {
-    uint32_t start_time = wifi_sys_ms_counter;
+    bool success = false;
 
-    while (1)
+    if (timeout == 0)
     {
-        err_t err = sys_arch_mbox_tryfetch(mbox, msg);
-        if ((unsigned long)err != SYS_MBOX_EMPTY)
-            break;
-
-        // A timeout of 0 means that this function doesn't timeout
-        if (timeout > 0)
+        // A timeout of 0 means "no timeout"
+        while (1)
         {
-            uint32_t diff = wifi_sys_ms_counter - start_time;
-            if (diff >= timeout)
-                return SYS_ARCH_TIMEOUT;
+            err_t err = sys_arch_mbox_tryfetch(mbox, msg);
+            if ((unsigned long)err != SYS_MBOX_EMPTY)
+                break;
         }
 
-        // sys_arch_mbox_tryfetch() sends a signal to wake up all threads using
-        // this mailbox. Go to sleep until one of them wakes us up and we can
-        // try to fetch a message again. However, we also need to check for
-        // timeouts, so we need to be waken up by the timer.
-        cothread_yield_irq_or_signal(IRQ_TIMER(LIBNDS_DEFAULT_TIMER_WIFI),
-                                     (uintptr_t)mbox);
+        success = true;
+    }
+    else
+    {
+        uint32_t old_cpsr = cpsrCriticalSectionStart();
+
+        err_t err = sys_arch_mbox_tryfetch(mbox, msg);
+        if ((unsigned long)err != SYS_MBOX_EMPTY)
+        {
+            success = true;
+        }
+        else
+        {
+            // Use the same signal ID that other mailbox functions use so that
+            // this thread wakes up if either the timeout finishes or the
+            // mailbox has a message.
+            uint32_t signal_id = BIT(31) | (uintptr_t)mbox;
+
+            system_counter_task_t task;
+            systemCounterTaskNewSendSignal(&task, signal_id,
+                                           systemCounterMsecsToTicks(timeout));
+
+            while (1)
+            {
+                // Wait for either a timeout or a release signal from the
+                // semaphore
+                cothread_yield_signal(signal_id);
+
+                err = sys_arch_mbox_tryfetch(mbox, msg);
+                if ((unsigned long)err != SYS_MBOX_EMPTY)
+                {
+                    systemCounterTaskRemove(&task);
+                    success = true;
+                    break;
+                }
+
+                // If we couldn't acquire the semaphore, and the task is no longer
+                // active, we have timed out.
+                if (!systemCounterTaskIsActive(&task))
+                    break;
+            }
+        }
+
+        cpsrCriticalSectionEnd(old_cpsr);
     }
 
-    return 0;
+    if (success)
+        return 0;
+    else
+        return SYS_ARCH_TIMEOUT;
 }
 
 void sys_mbox_free(sys_mbox_t *mbox)
@@ -369,26 +397,13 @@ void sys_sem_signal(sys_sem_t *sem)
 
 u32_t sys_arch_sem_wait(sys_sem_t *sem, u32_t timeout)
 {
-    if (timeout == 0)
-    {
-        cosema_wait(sem);
-    }
-    else
-    {
-        uint32_t start_time = wifi_sys_ms_counter;
-
-        while (cosema_try_wait(sem) == false)
-        {
-            uint32_t diff = wifi_sys_ms_counter - start_time;
-            if (diff >= timeout)
-                return SYS_ARCH_TIMEOUT;
-
-            // Sleep until the semaphore is available, or until the next timer
-            // tick so that we can check for timeouts.
-            cothread_yield_irq_or_signal(IRQ_TIMER(LIBNDS_DEFAULT_TIMER_WIFI),
-                                         cosema_to_signal_id(sem));
-        }
-    }
+    // The timeout is provided in milliseconds, but we need to use microseconds.
+    // Note: A timeout of 0 ms means that it should never time out, but
+    // cosema_wait_timeout() already works that way, so we don't need to do
+    // anything special here.
+    bool success = cosema_wait_timeout(sem, timeout * 1000);
+    if (!success)
+        return SYS_ARCH_TIMEOUT;
 
     // Return anything other than SYS_ARCH_TIMEOUT on success
     return 0;
