@@ -39,7 +39,6 @@ static int wifi_card_wlan_init(void);
 #define AR6002_HOST_INTEREST_ADDRESS (0x00500400)
 #define AR601x_HOST_INTEREST_ADDRESS (0x00520000)
 
-#define SDIO_TICK_INTERVAL_MS (1)
 #define MBOX_TMPBUF_SIZE (0x600)
 #define DATA_BUF_LEN (0x600)
 
@@ -1468,10 +1467,6 @@ static int wifi_card_wlan_init_bmifinish(void)
     wifi_card_write_func1_u32(F1_INT_STATUS_ENABLE, 0x010300D1); // INT_STATUS_ENABLE (or 0x1?)
     wifi_card_write_func0_u8(0x4, 0x3); // CCCR irq_enable, master+func1
 
-    // 100ms timer
-    timerStart(LIBNDS_DEFAULT_TIMER_WIFI, ClockDivider_1024,
-               TIMER_FREQ_1024(1000 / SDIO_TICK_INTERVAL_MS), Wifi_TWL_Update);
-
     WLOG_PUTS("T: Waiting for WMI...\n");
     WLOG_FLUSH();
 
@@ -1494,7 +1489,6 @@ void wifi_card_deinit(void)
     wifi_sdio_enable_cardirq(false);
 
     irqDisableAUX(IRQ_WIFI_SDIO_CARDIRQ);
-    timerStop(LIBNDS_DEFAULT_TIMER_WIFI);
 
     if (wifi_card_bInitted)
     {
