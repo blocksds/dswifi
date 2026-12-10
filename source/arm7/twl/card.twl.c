@@ -1479,7 +1479,8 @@ static int wifi_card_wlan_init_bmifinish(void)
 static int wifi_card_wlan_init(void)
 {
     int r = wifi_card_wlan_init_bmi();
-    if (r != 0) return r;
+    if (r != 0)
+        return r;
 
     return wifi_card_wlan_init_bmifinish();
 }
