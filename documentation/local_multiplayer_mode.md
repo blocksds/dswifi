@@ -54,8 +54,9 @@ This is required even if your application needs to switch between Internet and
 local multiplayer mode, you can't use `WFC_CONNECT`. Also, you can't use the
 DSi driver in multiplayer mode, it will use the DS compatibility mode.
 
-On the ARM7, hardware timer number `LIBNDS_DEFAULT_TIMER_WIFI` will be used by
-the WiFi library after this call.
+DSWiFi uses the system counter and system counter tasks of libnds in both CPUs,
+so you need to make sure that your code doesn't use the same timers that libnds
+uses for them.
 
 **Note:** If `Wifi_InitDefault()` hangs, make sure that you're using an ARM7
 core with DSWifi support.
@@ -90,9 +91,8 @@ resources, you can call:
 Wifi_Deinit();
 ```
 
-It will free all RAM used by the library and ARM7 hardware timer number
-`LIBNDS_DEFAULT_TIMER_WIFI`. You can call `Wifi_InitDefault()` at a later time
-to re-initialize it.
+It will free all RAM used by the library. You can call `Wifi_InitDefault()` at
+a later time to re-initialize it.
 
 ## 3. Host consoles
 

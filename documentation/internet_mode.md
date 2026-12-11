@@ -36,10 +36,9 @@ Wifi_InitDefault(INIT_ONLY | WIFI_ATTEMPT_DSI_MODE);
 
 Without `WIFI_ATTEMPT_DSI_MODE` the library will start in DS compatibility mode.
 
-On the ARM7, hardware timer number `LIBNDS_DEFAULT_TIMER_WIFI` will be used by
-the WiFi library after this call. On the ARM9, hardware timer number
-`LIBNDS_DEFAULT_TIMER_WIFI` will also be used. Note that both numbers may be
-different.
+DSWiFi uses the system counter and system counter tasks of libnds in both CPUs,
+so you need to make sure that your code doesn't use the same timers that libnds
+uses for them.
 
 **Note:** If `Wifi_InitDefault()` hangs, make sure that you're using an ARM7
 core with DSWifi support.

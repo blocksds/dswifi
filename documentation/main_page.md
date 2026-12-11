@@ -23,11 +23,9 @@ It uses the following hardware resources of the ARM7:
 
 - DMA channel 3 in DS mode.
 - NDMA channel 3 in DSi mode.
-- Hardware timer number `LIBNDS_DEFAULT_TIMER_WIFI`.
 
-It uses the following hardware resources of the ARM9:
-
-- Hardware timer number `LIBNDS_DEFAULT_TIMER_WIFI`.
+It also uses system counter and system counter tasks from libnds, which use
+hardware timers 2 and 3.
 
 This library contains code of two other open source libraries:
 
