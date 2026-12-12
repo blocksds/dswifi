@@ -15,6 +15,7 @@
 #include <dswifi9.h>
 
 #include "arm9/lwip/lwip_nds.h"
+#include "arm9/lwip/sys.h"
 #include "arm9/wifi_arm9.h"
 
 #include "lwip/init.h"
@@ -142,11 +143,13 @@ void dswifi_send_data_to_lwip(void *data, u32 len)
 
     // If it doesn't return ERR_OK it means that the packet wasn't handled and
     // we need to free it ourselves.
+    sys_lock_tcpip_core();
     if (dswifi_netif.input(p, &dswifi_netif) != ERR_OK)
         pbuf_free(p);
+    sys_unlock_tcpip_core();
 }
 
-err_t dswifi_init_fn(struct netif *netif)
+static err_t dswifi_init_fn(struct netif *netif)
 {
     netif->output = etharp_output; // High level output callbacks
     netif->output_ip6 = ethip6_output;
@@ -239,7 +242,10 @@ static void wifi_set_manual_ip(u32 ip_addr, u32 netmask, u32 gw)
         return;
 
     netifapi_dhcp_stop(&dswifi_netif);
+
+    sys_lock_tcpip_core();
     dhcp6_disable(&dswifi_netif);
+    sys_unlock_tcpip_core();
 
     ip4_addr_t new_ip_addr, new_netmask, new_gateway;
 
@@ -447,7 +453,10 @@ void wifi_netif_set_up(void)
     if (dswifi_use_dhcp)
     {
         netifapi_dhcp_start(&dswifi_netif);
+
+        sys_lock_tcpip_core();
         dhcp6_enable_stateless(&dswifi_netif);
+        sys_unlock_tcpip_core();
     }
 }
 
@@ -463,6 +472,14 @@ void wifi_netif_set_down(void)
 
     // Thread-safe version of netif_set_link_down()
     netifapi_netif_set_link_down(&dswifi_netif);
+}
+
+void wifi_lwip_update(void)
+{
+    if (WifiData->curMode == WIFIMODE_CONNECTED)
+        wifi_netif_set_up();
+    else
+        wifi_netif_set_down();
 }
 
 void wifi_lwip_deinit(void)

@@ -49,6 +49,17 @@ static int Wifi_Update_Thread(void *arg)
 {
     (void)arg;
 
+#ifdef DSWIFI_ENABLE_LWIP
+    uint32_t initialize_lwip = (uint32_t)arg;
+
+    if (initialize_lwip)
+    {
+        int ret = wifi_lwip_init();
+        if (ret < 0)
+            libndsCrash(__func__);
+    }
+#endif // DSWIFI_ENABLE_LWIP
+
     while (1)
     {
         if (!dswifi_running)
@@ -69,6 +80,10 @@ static int Wifi_Update_Thread(void *arg)
         // frame after the VBL.
         cothread_yield_irq_or_signal(IRQ_VBLANK, DSWIFI_ARM9_SIGNAL);
     }
+
+#ifdef DSWIFI_ENABLE_LWIP
+    wifi_lwip_deinit();
+#endif
 
     return 0;
 }
@@ -146,16 +161,6 @@ bool Wifi_InitDefault(unsigned int flags)
     if (!Wifi_InitIPC(flags))
         return false;
 
-#ifdef DSWIFI_ENABLE_LWIP
-    bool initialize_lwip = (flags & WIFI_LOCAL_ONLY) ? false : true;
-
-    if (initialize_lwip)
-    {
-        if (wifi_lwip_init() != 0)
-            return false;
-    }
-#endif
-
     // Clear FIFO queue
     while (fifoCheckValue32(FIFO_DSWIFI))
         fifoGetValue32(FIFO_DSWIFI);
@@ -165,15 +170,20 @@ bool Wifi_InitDefault(unsigned int flags)
 
     dswifi_running = true;
 
-    // TODO: Do we really need 8 KB for this stack?
-    cothread_t thread_id = cothread_create(Wifi_Update_Thread, NULL, 8 * 1024,
-                                           COTHREAD_DETACHED);
-    if (thread_id == -1)
-        libndsCrash("DSWiFi thread creation failed");
+#ifdef DSWIFI_ENABLE_LWIP
+    uint32_t initialize_lwip = (flags & WIFI_LOCAL_ONLY) ? false : true;
+#else
+    uint32_t initialize_lwip = false;
+#endif
 
     // Increase the priority of this thread so that it always runs before
     // main(), which has priority 0
-    cothread_set_priority(thread_id, 32);
+    // TODO: Do we really need 8 KB for this stack?
+    cothread_t thread_id = cothread_create_priority(Wifi_Update_Thread, (void*)initialize_lwip,
+                                                    8 * 1024, 32, COTHREAD_DETACHED);
+    if (thread_id == -1)
+        libndsCrash("DSWiFi thread creation failed");
+
 
     if (flags & WFC_CONNECT)
     {
@@ -216,11 +226,6 @@ bool Wifi_Deinit(void)
 
     while (WifiData->flags7 & WFLAG_ARM7_ACTIVE)
         cothread_yield_irq(IRQ_VBLANK);
-
-#ifdef DSWIFI_ENABLE_LWIP
-    if (wifi_lwip_enabled)
-        wifi_lwip_deinit();
-#endif
 
     // Free the pointer in main RAM, not the one in the uncached mirror
     free(WifiDataCached);

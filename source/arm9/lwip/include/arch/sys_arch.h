@@ -18,4 +18,12 @@ typedef uint32_t sys_mbox_t;
 typedef cothread_t sys_thread_t;
 typedef comutex_t sys_mutex_t;
 
+void sys_mark_tcpip_thread(void);
+#define LWIP_MARK_TCPIP_THREAD()   sys_mark_tcpip_thread()
+
+void sys_lock_tcpip_core(void);
+#define LOCK_TCPIP_CORE()          sys_lock_tcpip_core()
+void sys_unlock_tcpip_core(void);
+#define UNLOCK_TCPIP_CORE()        sys_unlock_tcpip_core()
+
 #endif // __ARCH_SYS_ARCH_H__

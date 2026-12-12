@@ -27,24 +27,6 @@ sys_thread_t sys_thread_new(const char *name, lwip_thread_fn thread, void *arg,
     return ret;
 }
 
-void wifi_lwip_update(void)
-{
-    if (wifi_lwip_enabled)
-    {
-        if (WifiData->curMode == WIFIMODE_CONNECTED)
-        {
-            wifi_netif_set_up();
-
-            // Only update lwIP when we're connected to the access point.
-            sys_check_timeouts();
-        }
-        else
-        {
-            wifi_netif_set_down();
-        }
-    }
-}
-
 void sys_init(void)
 {
     // Nothing to do
@@ -427,6 +409,49 @@ void sys_sem_set_invalid(sys_sem_t *sem)
 {
     // Nothing to do
     (void)sem;
+}
+
+// ============================================================================
+
+static cothread_t lwip_core_lock_holder_thread_id;
+
+void sys_lock_tcpip_core(void)
+{
+    sys_mutex_lock(&lock_tcpip_core);
+    lwip_core_lock_holder_thread_id = cothread_get_current();
+}
+
+void sys_unlock_tcpip_core(void)
+{
+    lwip_core_lock_holder_thread_id = 0;
+    sys_mutex_unlock(&lock_tcpip_core);
+}
+
+static cothread_t lwip_tcpip_thread_id;
+
+void sys_mark_tcpip_thread(void)
+{
+    lwip_tcpip_thread_id = cothread_get_current();
+}
+
+void sys_check_core_locking(void)
+{
+    // Make sure we aren't in an interrupt context
+    if ((getCPSR() & CPSR_MODE_MASK) != CPSR_MODE_SYSTEM)
+        libndsCrash("Locking core from IRQ");
+
+    // Only check the lock if the TCP/IP thread is running
+    if (lwip_tcpip_thread_id != 0)
+    {
+        if (lwip_core_lock_holder_thread_id == 0)
+            libndsCrash("Core lock empty");
+
+        // Check that the current thread is the one that owns the core lock
+        cothread_t current_thread_id = cothread_get_current();
+
+        if (current_thread_id != lwip_core_lock_holder_thread_id)
+            libndsCrash("Core lock not acquired");
+    }
 }
 
 #endif // DSWIFI_ENABLE_LWIP

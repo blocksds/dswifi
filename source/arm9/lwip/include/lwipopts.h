@@ -40,6 +40,14 @@
 // Don't duplicate htons/htonl
 #define LWIP_DONT_PROVIDE_BYTEORDER_FUNCTIONS	1
 
+// Multithreading options
+// ======================
+
+#define LWIP_TCPIP_CORE_LOCKING    1
+
+void sys_check_core_locking(void);
+#define LWIP_ASSERT_CORE_LOCKED()  sys_check_core_locking()
+
 // Memory pool settings
 // ====================
 
@@ -65,7 +73,6 @@
 // IP settings
 // ===========
 
-// Only enable IPv4 for now
 #define LWIP_IPV4                   1
 #define LWIP_IPV6                   1
 
