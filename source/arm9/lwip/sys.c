@@ -66,8 +66,17 @@ static sys_mbox_internal *dswifi_mbox[MBOX_NUMBER];
 
 err_t sys_mbox_new(sys_mbox_t *mbox, int size)
 {
-    if (mbox == NULL)
+    if ((mbox == NULL) || (size == 0))
         return ERR_MEM;
+
+    sys_mbox_internal *m = malloc(sizeof(sys_mbox_internal) + sizeof(uintptr_t) * size);
+    if (m == NULL)
+    {
+        *mbox = 0;
+        return ERR_MEM;
+    }
+
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
 
     int chosen = -1;
     for (int i = 0; i < MBOX_NUMBER; i++)
@@ -79,12 +88,9 @@ err_t sys_mbox_new(sys_mbox_t *mbox, int size)
         }
     }
     if (chosen == -1)
-        return ERR_MEM;
-
-    sys_mbox_internal *m = malloc(sizeof(sys_mbox_internal) + sizeof(uintptr_t) * size);
-    if (m == NULL)
     {
-        *mbox = 0;
+        free(m);
+        cpsrCriticalSectionEnd(old_cpsr);
         return ERR_MEM;
     }
 
@@ -95,6 +101,8 @@ err_t sys_mbox_new(sys_mbox_t *mbox, int size)
     m->out_ptr = 0;
 
     *mbox = MBOX_MAGIC | chosen;
+
+    cpsrCriticalSectionEnd(old_cpsr);
 
     return ERR_OK;
 }
@@ -117,7 +125,7 @@ err_t sys_mbox_trypost(sys_mbox_t *mbox, void *msg)
 {
     err_t ret = ERR_OK;
 
-    int oldIME = enterCriticalSection();
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
 
     sys_mbox_internal *m = get_mbox(*mbox);
 
@@ -142,11 +150,11 @@ err_t sys_mbox_trypost(sys_mbox_t *mbox, void *msg)
         }
     }
 
-    leaveCriticalSection(oldIME);
-
     // Wake up all threads using this mailbox, even if we fail to add a new
     // entry to the mailbox.
     cothread_send_signal((uintptr_t)mbox);
+
+    cpsrCriticalSectionEnd(old_cpsr);
 
     return ret;
 }
@@ -158,6 +166,8 @@ err_t sys_mbox_trypost_fromisr(sys_mbox_t *mbox, void *msg)
 
 void sys_mbox_post(sys_mbox_t *mbox, void *msg)
 {
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
+
     while (1)
     {
         err_t err = sys_mbox_trypost(mbox, msg);
@@ -173,13 +183,15 @@ void sys_mbox_post(sys_mbox_t *mbox, void *msg)
         // post the message again.
         cothread_yield_signal((uintptr_t)mbox);
     }
+
+    cpsrCriticalSectionEnd(old_cpsr);
 }
 
 u32_t sys_arch_mbox_tryfetch(sys_mbox_t *mbox, void **msg)
 {
     u32_t ret = 0;
 
-    int oldIME = enterCriticalSection();
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
 
     sys_mbox_internal *m = get_mbox(*mbox);
 
@@ -207,10 +219,10 @@ u32_t sys_arch_mbox_tryfetch(sys_mbox_t *mbox, void **msg)
         }
     }
 
-    leaveCriticalSection(oldIME);
-
     // Wake up all threads using this mailbox even if the mailbox was empty.
     cothread_send_signal((uintptr_t)mbox);
+
+    cpsrCriticalSectionEnd(old_cpsr);
 
     return ret;
 }
@@ -292,7 +304,7 @@ void sys_mbox_free(sys_mbox_t *mbox)
     if (index > MBOX_NUMBER)
         return;
 
-    int oldIME = enterCriticalSection();
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
 
     if (dswifi_mbox[index] != NULL)
     {
@@ -301,7 +313,7 @@ void sys_mbox_free(sys_mbox_t *mbox)
         *mbox = 0; // Invalidate handle
     }
 
-    leaveCriticalSection(oldIME);
+    cpsrCriticalSectionEnd(old_cpsr);
 }
 
 int sys_mbox_valid(sys_mbox_t *mbox)
