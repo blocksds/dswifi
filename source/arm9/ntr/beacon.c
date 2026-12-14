@@ -209,6 +209,8 @@ int Wifi_BeaconStart(const char *ssid, u32 game_id)
 
     WifiData->txbufWrite = write_idx;
 
+    COMPILER_MEMORY_BARRIER();
+
     // Now that the packet is finished, write real size of data without padding
     // or the size of the size tags
     write_u32(txbufData + size_idx, frame_size | WFLAG_SEND_AS_BEACON);

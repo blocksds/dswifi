@@ -78,6 +78,8 @@ int Wifi_RawTxFrame(size_t data_size, u16 rate, const void *data_src)
 
     WifiData->txbufWrite = write_idx;
 
+    COMPILER_MEMORY_BARRIER();
+
     // Now that the packet is finished, write real size of data without padding
     // or the size of the size tags
     write_u32(txbufData + size_idx, frame_size | WFLAG_SEND_AS_DATA);
@@ -163,6 +165,8 @@ int Wifi_MultiplayerHostCmdTxFrame(const void *data_src, size_t data_size)
     assert(write_idx <= (WIFI_TXBUFFER_SIZE - sizeof(u32)));
 
     WifiData->txbufWrite = write_idx;
+
+    COMPILER_MEMORY_BARRIER();
 
     // Now that the packet is finished, write real size of data without padding
     // or the size of the size tags
@@ -252,6 +256,8 @@ int Wifi_MultiplayerClientReplyTxFrame(const void *data_src, size_t data_size)
 
     WifiData->txbufWrite = write_idx;
 
+    COMPILER_MEMORY_BARRIER();
+
     // Now that the packet is finished, write real size of data without padding
     // or the size of the size tags
     write_u32(txbufData + size_idx, frame_size | WFLAG_SEND_AS_REPLY);
@@ -338,6 +344,8 @@ int Wifi_MultiplayerHostToClientDataTxFrame(int aid, const void *data_src, size_
     assert(write_idx <= (WIFI_TXBUFFER_SIZE - sizeof(u32)));
 
     WifiData->txbufWrite = write_idx;
+
+    COMPILER_MEMORY_BARRIER();
 
     // Now that the packet is finished, write real size of data without padding
     // or the size of the size tags
@@ -426,6 +434,8 @@ int Wifi_MultiplayerClientToHostDataTxFrame(const void *data_src, size_t data_si
     assert(write_idx <= (WIFI_TXBUFFER_SIZE - sizeof(u32)));
 
     WifiData->txbufWrite = write_idx;
+
+    COMPILER_MEMORY_BARRIER();
 
     // Now that the packet is finished, write real size of data without padding
     // or the size of the size tags

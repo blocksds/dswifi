@@ -85,6 +85,8 @@ int Wifi_RxBufferAllocBuffer(size_t total_size)
             // Write the stop marker before we write the wrap marker
             write_u32(rxbufData + 0, 0);
 
+            COMPILER_MEMORY_BARRIER();
+
             write_u32(rxbufData + write_idx, WIFI_SIZE_WRAP);
             write_idx = 0;
         }

@@ -56,6 +56,8 @@ static int Wifi_RxArm9QueueAdd(u32 base, int size)
 
     WifiData->rxbufWrite = write_idx;
 
+    COMPILER_MEMORY_BARRIER();
+
     // Now that the packet is finished, write real size of data without padding
     // or the size of the size tags
     write_u32(rxbufData + size_idx, size);

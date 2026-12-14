@@ -134,6 +134,8 @@ static int Wifi_NTR_TransmitFunctionLink(const void *src, size_t size)
 
     WifiData->txbufWrite = write_idx;
 
+    COMPILER_MEMORY_BARRIER();
+
     // Now that the packet is finished, write real size of data without padding
     // or the size of the size tags
     write_u32(txbufData + size_idx, frame_size | WFLAG_SEND_AS_DATA);
@@ -215,6 +217,8 @@ TWL_CODE static int Wifi_TWL_TransmitFunctionLink(const void *src, size_t size)
     assert(write_idx <= (WIFI_TXBUFFER_SIZE - sizeof(u32)));
 
     WifiData->txbufWrite = write_idx;
+
+    COMPILER_MEMORY_BARRIER();
 
     // Now that the packet is finished, write real size of data without padding
     // or the size of the size tags
