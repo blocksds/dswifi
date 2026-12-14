@@ -115,7 +115,7 @@ static sys_mbox_internal *get_mbox(sys_mbox_t value)
     if (magic != MBOX_MAGIC)
         return NULL;
 
-    if (index > MBOX_NUMBER)
+    if (index >= MBOX_NUMBER)
         return NULL;
 
     return dswifi_mbox[index];
@@ -295,23 +295,20 @@ u32_t sys_arch_mbox_fetch(sys_mbox_t *mbox, void **msg, u32_t timeout)
 
 void sys_mbox_free(sys_mbox_t *mbox)
 {
+    uint32_t old_cpsr = cpsrCriticalSectionStart();
+
     unsigned int index = *mbox & 0xFF;
     unsigned int magic = *mbox & 0xFFFFFF00;
 
-    if (magic != MBOX_MAGIC)
-        return;
+    if ((magic != MBOX_MAGIC) || (index >= MBOX_NUMBER))
+        libndsCrash("mbox free invalid");
 
-    if (index > MBOX_NUMBER)
-        return;
+    if (dswifi_mbox[index] == NULL)
+        libndsCrash("mbox free empty");
 
-    uint32_t old_cpsr = cpsrCriticalSectionStart();
-
-    if (dswifi_mbox[index] != NULL)
-    {
-        free(dswifi_mbox[index]);
-        dswifi_mbox[index] = NULL;
-        *mbox = 0; // Invalidate handle
-    }
+    free(dswifi_mbox[index]);
+    dswifi_mbox[index] = NULL;
+    *mbox = 0; // Invalidate handle
 
     cpsrCriticalSectionEnd(old_cpsr);
 }
