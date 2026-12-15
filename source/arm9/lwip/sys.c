@@ -233,13 +233,19 @@ u32_t sys_arch_mbox_fetch(sys_mbox_t *mbox, void **msg, u32_t timeout)
 
     if (timeout == 0)
     {
+        uint32_t old_cpsr = cpsrCriticalSectionStart();
+
         // A timeout of 0 means "no timeout"
         while (1)
         {
             err_t err = sys_arch_mbox_tryfetch(mbox, msg);
             if ((unsigned long)err != SYS_MBOX_EMPTY)
                 break;
+
+            cothread_yield_signal((uintptr_t)mbox);
         }
+
+        cpsrCriticalSectionEnd(old_cpsr);
 
         success = true;
     }
@@ -257,7 +263,7 @@ u32_t sys_arch_mbox_fetch(sys_mbox_t *mbox, void **msg, u32_t timeout)
             // Use the same signal ID that other mailbox functions use so that
             // this thread wakes up if either the timeout finishes or the
             // mailbox has a message.
-            uint32_t signal_id = BIT(31) | (uintptr_t)mbox;
+            const uint32_t signal_id = (uintptr_t)mbox;
 
             system_counter_task_t task;
             systemCounterTaskNewSendSignal(&task, signal_id,
