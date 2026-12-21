@@ -59,6 +59,16 @@ struct sockaddr_in6 {
 
 extern const struct in6_addr in6addr_any;
 
+#define IP_ADD_MEMBERSHIP  3
+#define IP_DROP_MEMBERSHIP 4
+
+typedef struct ip_mreq
+{
+    struct in_addr imr_multiaddr;
+    struct in_addr imr_interface;
+}
+ip_mreq;
+
 #include <arpa/inet.h>
 
 #ifdef __cplusplus
