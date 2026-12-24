@@ -16,13 +16,15 @@
 sys_thread_t sys_thread_new(const char *name, lwip_thread_fn thread, void *arg,
                             int stacksize, int prio)
 {
-    (void)name;
-    (void)prio;
+    if (prio > 127)
+        prio = 127;
+    else if (prio < -128)
+        prio = -128;
 
-    cothread_t ret = cothread_create((cothread_entrypoint_t)(void *)thread, arg,
-                                     stacksize, COTHREAD_DETACHED);
+    cothread_t ret = cothread_create_priority((cothread_entrypoint_t)(void *)thread, arg,
+                                              stacksize, prio, COTHREAD_DETACHED);
     if (ret == -1)
-        libndsCrash(__func__);
+        libndsCrash(name);
 
     return ret;
 }

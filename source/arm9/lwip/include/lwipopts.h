@@ -159,9 +159,9 @@ void sys_check_core_locking(void);
 // Don't use the Netconn lwIP interface
 #define LWIP_NETCONN                0
 
-// Stack sizes for other threads
-#define SLIPIF_THREAD_STACKSIZE     4096
+// Settings of the TCPIP thread
 #define TCPIP_THREAD_STACKSIZE      4096
+#define TCPIP_THREAD_PRIO           5
 
 // Sizes of all mailboxes
 #define TCPIP_MBOX_SIZE             10
