@@ -9,9 +9,6 @@
 
 #include <nds.h>
 
-#define SYS_MBOX_NULL   NULL
-#define SYS_SEM_NULL    NULL
-
 typedef uint8_t sys_prot_t; // Enough to store the old value of IME
 typedef cosema_t sys_sem_t;
 typedef uint32_t sys_mbox_t;
