@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Copyright (C) 2025 Antonio Niño Díaz
+// Copyright (C) 2025-2026 Antonio Niño Díaz
 
 #ifndef __ARCH_SYS_ARCH_H__
 #define __ARCH_SYS_ARCH_H__
@@ -10,10 +10,22 @@
 #include <nds.h>
 
 typedef uint8_t sys_prot_t; // Enough to store the old value of IME
-typedef cosema_t sys_sem_t;
 typedef uint32_t sys_mbox_t;
 typedef cothread_t sys_thread_t;
-typedef comutex_t sys_mutex_t;
+
+typedef struct
+{
+    cosema_t sem;
+    bool valid;
+}
+sys_sem_t;
+
+typedef struct
+{
+    comutex_t mutex;
+    bool valid;
+}
+sys_mutex_t;
 
 void sys_mark_tcpip_thread(void);
 #define LWIP_MARK_TCPIP_THREAD()   sys_mark_tcpip_thread()
