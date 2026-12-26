@@ -460,6 +460,25 @@ void sys_sem_set_invalid(sys_sem_t *sem)
 
 // ============================================================================
 
+static thread_local sys_sem_t lwip_netconn_semaphore;
+
+sys_sem_t *dswifi_lwip_netconn_thread_sem_get(void)
+{
+    return &lwip_netconn_semaphore;
+}
+
+void dswifi_lwip_netconn_thread_sem_alloc(void)
+{
+    sys_sem_new(&lwip_netconn_semaphore, 0);
+}
+
+void dswifi_lwip_netconn_thread_sem_free(void)
+{
+    sys_sem_free(&lwip_netconn_semaphore);
+}
+
+// ============================================================================
+
 static cothread_t lwip_core_lock_holder_thread_id;
 
 void sys_lock_tcpip_core(void)
